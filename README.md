@@ -105,9 +105,15 @@ The entrypoint loads an `nftables` rule before the VPN starts, so containers joi
 - through the tunnel (`tun*`) and loopback
 - to the `LAN` range and directly connected networks
 - from openxvpn and OpenVPN themselves, which run under group 900
-- DNS from root, which Docker's embedded resolver needs
+- DNS (port 53) from root, which Docker's resolver needs to reach non-local upstream servers
 
-Everything else is dropped, including root processes in joined containers. Do not run a joined container with group 900. DNS lookups can still leave outside the tunnel. If the rule cannot be loaded, the VPN does not start.
+Everything else is dropped, including ordinary root processes in joined containers. If the rule cannot be loaded, the VPN does not start.
+
+Limits:
+
+- It guards against accidental leaks, not a hostile process. Anything with `CAP_SETGID` (a Docker default) can switch to group 900. Do not run a joined container with that group.
+- DNS lookups from root can leave outside the tunnel.
+- While the tunnel is down, joined containers cannot reply to clients outside `LAN` and the connected networks.
 
 Test it with `test/kill-switch.sh <image>`.
 

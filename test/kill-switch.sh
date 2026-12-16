@@ -3,6 +3,10 @@
 # Checks who can get out with no tunnel, and that traffic into a tun device passes.
 set -u
 image=${1:?usage: $0 IMAGE}
+# A LAN that overlaps the connected Docker network must still load.
+docker run --rm --cap-add=NET_ADMIN -e LAN=172.16.0.0/12 "$image" true ||
+  { echo "FAIL: overlapping LAN did not load"; exit 1; }
+echo "ok: overlapping LAN loads"
 docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
   url=https://ifconfig.co/ip
   get="curl -s -m 8 -o /dev/null $url"

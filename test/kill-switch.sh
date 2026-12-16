@@ -3,6 +3,19 @@
 # Checks who can get out with no tunnel, and that traffic into a tun device passes.
 set -u
 image=${1:?usage: $0 IMAGE}
+# Without NET_ADMIN the rules cannot load, so nothing may run.
+if docker run --rm "$image" true 2>/dev/null; then
+  echo "FAIL: started without the rules"; exit 1
+fi
+echo "ok: fails closed without NET_ADMIN"
+# IPv6 connected networks get accept rules too.
+net=killswitch-test-$$
+docker network create --ipv6 "$net" >/dev/null || exit 1
+docker run --rm --cap-add=NET_ADMIN --network "$net" "$image" nft list chain inet killswitch output | grep -q "ip6 daddr"
+rc=$?
+docker network rm "$net" >/dev/null
+[ $rc = 0 ] || { echo "FAIL: no IPv6 network rule"; exit 1; }
+echo "ok: IPv6 networks allowed"
 # A LAN that overlaps the connected Docker network must still load.
 docker run --rm --cap-add=NET_ADMIN -e LAN=172.16.0.0/12 "$image" true ||
   { echo "FAIL: overlapping LAN did not load"; exit 1; }

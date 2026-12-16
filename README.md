@@ -111,7 +111,7 @@ Everything else is dropped, including ordinary root processes in joined containe
 
 Limits:
 
-- It guards against accidental leaks, not a hostile process. Anything with `CAP_SETGID` (a Docker default) can switch to group 900. Do not run a joined container with that group.
+- It guards against accidental leaks, not a hostile process. Anything with `CAP_SETGID` (a Docker default) can switch to group 900. Drop it (`cap_drop: [SETGID]`) from joined containers you do not trust, if their image can run without it.
 - DNS lookups from root can leave outside the tunnel.
 - While the tunnel is down, joined containers cannot reply to clients outside `LAN` and the connected networks.
 

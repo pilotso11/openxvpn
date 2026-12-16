@@ -47,7 +47,7 @@ lint: ## Run golangci-lint (requires golangci-lint to be installed)
 docker-build: ## Build Docker image
 	docker build -t openxvpn .
 
-docker-test: ## Test Docker image
+docker-test: docker-build ## Test Docker image
 	test/kill-switch.sh openxvpn
 
 # Development targets

@@ -14,9 +14,16 @@ set -eu
 VPN_GID=900
 
 routes=$(ip -4 route show scope link)
-nets="${LAN:-192.168.0.0/16} $(printf '%s\n' "$routes" | awk '$1 ~ /^[0-9]+\./ {print $1}')"
+routes6=$(ip -6 route show 2>/dev/null) || routes6="" # no IPv6 in the kernel
+nets="${LAN:-192.168.0.0/16} $(printf '%s\n' "$routes" | awk '$1 ~ /^[0-9]+\./ {print $1}')
+$(printf '%s\n' "$routes6" | awk '$1 ~ /:/ && $2 == "dev" {print $1}')"
 # One rule per network: a set would reject duplicate or overlapping prefixes.
-lan_rules=$(for net in $nets; do echo "ip daddr $net accept"; done)
+lan_rules=$(for net in $nets; do
+	case $net in
+	*:*) echo "ip6 daddr $net accept" ;;
+	*) echo "ip daddr $net accept" ;;
+	esac
+done)
 
 # Fails closed: if the rules do not load, the VPN does not start.
 nft -f - <<RULES
@@ -30,6 +37,7 @@ table inet killswitch {
 		meta skgid $VPN_GID accept
 		meta skuid 0 meta l4proto { tcp, udp } th dport 53 accept
 		$lan_rules
+		icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } accept
 		counter
 	}
 }

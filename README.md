@@ -98,6 +98,18 @@ services:
 
 ---
 
+## Kill Switch
+
+The entrypoint loads an `nftables` rule before the VPN starts, so containers joined with `network_mode: service:<vpn>` cannot reach the internet outside the tunnel. Outbound traffic is allowed only:
+
+- through the tunnel (`tun*`) and loopback
+- to the `LAN` range and directly connected networks
+- from processes running as root (openxvpn and OpenVPN themselves)
+
+Everything else is dropped, so **joined containers must run their processes as a non-root user** (for example `PUID=1000`); root processes are not restricted. If the rule cannot be loaded, the VPN does not start.
+
+Test it with `test/kill-switch.sh <image>`.
+
 ## Environment Variables
 
 | Variable           | Required | Description                                                                 |

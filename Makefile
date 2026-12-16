@@ -48,7 +48,7 @@ docker-build: ## Build Docker image
 	docker build -t openxvpn .
 
 docker-test: ## Test Docker image
-	docker run --rm openxvpn /vpn/openxvpn --help || true
+	test/kill-switch.sh openxvpn
 
 # Development targets
 deps: ## Download dependencies

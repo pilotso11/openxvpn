@@ -23,7 +23,7 @@ LABEL org.opencontainers.image.source="https://github.com/pilotso11/openxvpn"
 LABEL description="Lightweight OpenVPN + ExpressVPN Docker image for proxying other services"
 
 # Install required packages
-RUN apk add --update --no-cache openvpn bash curl mini_httpd nftables \
+RUN apk add --update --no-cache openvpn bash curl mini_httpd nftables iproute2 su-exec \
     && mkdir -p /vpn/config /vpn/templates /vpn/web
 
 WORKDIR /vpn

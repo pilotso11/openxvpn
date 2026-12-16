@@ -104,9 +104,10 @@ The entrypoint loads an `nftables` rule before the VPN starts, so containers joi
 
 - through the tunnel (`tun*`) and loopback
 - to the `LAN` range and directly connected networks
-- from processes running as root (openxvpn and OpenVPN themselves)
+- from openxvpn and OpenVPN themselves, which run under group 900
+- DNS from root, which Docker's embedded resolver needs
 
-Everything else is dropped, so **joined containers must run their processes as a non-root user** (for example `PUID=1000`); root processes are not restricted. If the rule cannot be loaded, the VPN does not start.
+Everything else is dropped, including root processes in joined containers. Do not run a joined container with group 900. DNS lookups can still leave outside the tunnel. If the rule cannot be loaded, the VPN does not start.
 
 Test it with `test/kill-switch.sh <image>`.
 

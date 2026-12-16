@@ -1,12 +1,21 @@
 #!/bin/sh
 # Usage: test/kill-switch.sh IMAGE
-# With no tunnel up, non-root traffic must be blocked and root traffic allowed.
+# Checks who can get out with no tunnel, and that traffic into a tun device passes.
 set -u
 image=${1:?usage: $0 IMAGE}
-docker run --rm --cap-add=NET_ADMIN "$image" sh -c '
+docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
   url=https://ifconfig.co/ip
-  if su nobody -s /bin/sh -c "curl -s -m 8 -o /dev/null $url"; then echo "FAIL: non-root got out"; exit 1; fi
+  get="curl -s -m 8 -o /dev/null $url"
+  dropped() { nft list chain inet killswitch output | awk "/counter packets/ {print \$3}"; }
+  [ "$(id -g)" = 900 ] || { echo "FAIL: command not in the VPN group"; exit 1; }
+  $get || { echo "FAIL: VPN group blocked"; exit 1; }
+  echo "ok: VPN group allowed"
+  if su nobody -s /bin/sh -c "$get"; then echo "FAIL: non-root got out"; exit 1; fi
   echo "ok: non-root blocked"
-  curl -s -m 8 -o /dev/null $url || { echo "FAIL: root blocked"; exit 1; }
-  echo "ok: root allowed"
-  nft list table inet killswitch'
+  if su-exec 0:0 $get; then echo "FAIL: other root got out"; exit 1; fi
+  echo "ok: other root blocked"
+  ip tuntap add dev tun0 mode tun && ip addr add 10.200.0.2/24 dev tun0 && ip link set tun0 up || exit 1
+  before=$(dropped)
+  su nobody -s /bin/sh -c "curl -s -m 3 http://10.200.0.1/" 
+  [ "$(dropped)" = "$before" ] || { echo "FAIL: tunnel traffic dropped"; exit 1; }
+  echo "ok: non-root tunnel traffic passes"'

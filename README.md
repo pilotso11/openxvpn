@@ -98,6 +98,25 @@ services:
 
 ---
 
+## Kill Switch
+
+The entrypoint loads an `nftables` rule before the VPN starts, so containers joined with `network_mode: service:<vpn>` cannot reach the internet outside the tunnel. Outbound traffic is allowed only:
+
+- through the tunnel (`tun*`) and loopback
+- to the `LAN` range and directly connected networks
+- from openxvpn and OpenVPN themselves, which run under group 900
+- DNS (port 53) from root, which Docker's resolver needs to reach non-local upstream servers
+
+Everything else is dropped, including ordinary root processes in joined containers. If the rule cannot be loaded, the VPN does not start.
+
+Limits:
+
+- It guards against accidental leaks, not a hostile process. Anything with `CAP_SETGID` (a Docker default) can switch to group 900. Drop it (`cap_drop: [SETGID]`) from joined containers you do not trust, if their image can run without it.
+- DNS lookups from root can leave outside the tunnel.
+- While the tunnel is down, joined containers cannot reply to clients outside `LAN` and the connected networks.
+
+Test it with `test/kill-switch.sh <image>`.
+
 ## Environment Variables
 
 | Variable           | Required | Description                                                                 |

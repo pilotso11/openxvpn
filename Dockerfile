@@ -23,13 +23,15 @@ LABEL org.opencontainers.image.source="https://github.com/pilotso11/openxvpn"
 LABEL description="Lightweight OpenVPN + ExpressVPN Docker image for proxying other services"
 
 # Install required packages
-RUN apk add --update --no-cache openvpn bash curl mini_httpd \
+RUN apk add --update --no-cache openvpn bash curl mini_httpd nftables iproute2 su-exec \
     && mkdir -p /vpn/config /vpn/templates /vpn/web
 
 WORKDIR /vpn
 
 # Copy the Go binary from builder stage
 COPY --from=builder /app/openxvpn /vpn/openxvpn
+
+COPY entrypoint.sh /vpn/entrypoint.sh
 
 # Copy ExpressVPN config files
 COPY expressvpn/ /vpn/config/
@@ -55,8 +57,9 @@ EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=10s \
     --start-period=90s --retries=3 CMD [ "curl", "-f", "http://localhost/health" ]
 
-# Run Go implementation
-ENTRYPOINT [ "/vpn/openxvpn" ]
+# Load the kill switch, then run the Go implementation
+ENTRYPOINT [ "/vpn/entrypoint.sh" ]
+CMD [ "/vpn/openxvpn" ]
 
 # ============================================================================
 # USAGE:

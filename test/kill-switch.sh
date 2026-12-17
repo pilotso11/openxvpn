@@ -27,7 +27,8 @@ docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
   get="curl -s -m 8 -o /dev/null $url"
   dropped() { nft list chain inet killswitch output | awk "/counter packets/ {print \$3}"; }
   [ "$(id -g)" = 900 ] || { echo "FAIL: command not in the VPN group"; exit 1; }
-  $get || { echo "FAIL: VPN group blocked"; exit 1; }
+  # rc 28 is a timeout (dropped packets); anything else is likely DNS or the site.
+  $get --retry 2 || { echo "FAIL: VPN group could not reach $url (curl rc $?)"; exit 1; }
   echo "ok: VPN group allowed"
   if su nobody -s /bin/sh -c "$get"; then echo "FAIL: non-root got out"; exit 1; fi
   echo "ok: non-root blocked"

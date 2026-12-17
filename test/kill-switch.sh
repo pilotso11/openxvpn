@@ -30,9 +30,14 @@ docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
   # rc 28 is a timeout (dropped packets); anything else is likely DNS or the site.
   $get --retry 2 || { echo "FAIL: VPN group could not reach $url (curl rc $?)"; exit 1; }
   echo "ok: VPN group allowed"
+  # A timeout alone could be a slow site, so also require that packets were dropped.
+  before=$(dropped)
   if su nobody -s /bin/sh -c "$get"; then echo "FAIL: non-root got out"; exit 1; fi
+  [ "$(dropped)" != "$before" ] || { echo "FAIL: non-root request was not dropped"; exit 1; }
   echo "ok: non-root blocked"
+  before=$(dropped)
   if su-exec 0:0 $get; then echo "FAIL: other root got out"; exit 1; fi
+  [ "$(dropped)" != "$before" ] || { echo "FAIL: other root request was not dropped"; exit 1; }
   echo "ok: other root blocked"
   ip tuntap add dev tun0 mode tun && ip addr add 10.200.0.2/24 dev tun0 && ip link set tun0 up || exit 1
   before=$(dropped)

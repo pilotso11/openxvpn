@@ -57,3 +57,12 @@ jobs:
         run: |
           echo "Coverage badge update skipped for protected main branch"
           echo "Current coverage: $(go tool cover -func=coverage.out | grep total: | awk '{print $3}')"
+
+
+  kill-switch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the kill switch in the built image
+        run: make docker-test

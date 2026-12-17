@@ -3,6 +3,8 @@
 # Checks who can get out with no tunnel, and that traffic into a tun device passes.
 set -u
 image=${1:?usage: $0 IMAGE}
+# A missing image would look like "fails closed" below.
+docker image inspect "$image" >/dev/null || { echo "FAIL: no image $image"; exit 1; }
 # Without NET_ADMIN the rules cannot load, so nothing may run.
 if docker run --rm "$image" true 2>/dev/null; then
   echo "FAIL: started without the rules"; exit 1

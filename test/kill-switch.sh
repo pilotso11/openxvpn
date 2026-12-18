@@ -36,13 +36,17 @@ docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
     else echo "FAIL: $url unreachable, kill switch not involved (curl rc $rc)"; fi
     exit 1; }
   echo "ok: VPN group allowed"
+  # Pin the address so the blocked checks drop the HTTPS request itself, not a DNS lookup.
+  ip=$(getent hosts ifconfig.co | awk "{print \$1; exit}")
+  [ -n "$ip" ] || { echo "FAIL: cannot resolve ifconfig.co"; exit 1; }
+  pinned="curl -s -m 8 -o /dev/null --resolve ifconfig.co:443:$ip $url"
   # A timeout alone could be a slow site, so also require that packets were dropped.
   before=$(dropped)
-  if su nobody -s /bin/sh -c "$get"; then echo "FAIL: non-root got out"; exit 1; fi
+  if su nobody -s /bin/sh -c "$pinned"; then echo "FAIL: non-root got out"; exit 1; fi
   [ "$(dropped)" != "$before" ] || { echo "FAIL: non-root request was not dropped"; exit 1; }
   echo "ok: non-root blocked"
   before=$(dropped)
-  if su-exec 0:0 $get; then echo "FAIL: other root got out"; exit 1; fi
+  if su-exec 0:0 $pinned; then echo "FAIL: other root got out"; exit 1; fi
   [ "$(dropped)" != "$before" ] || { echo "FAIL: other root request was not dropped"; exit 1; }
   echo "ok: other root blocked"
   ip tuntap add dev tun0 mode tun && ip addr add 10.200.0.2/24 dev tun0 && ip link set tun0 up || exit 1

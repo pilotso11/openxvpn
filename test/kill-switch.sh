@@ -37,7 +37,12 @@ docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
     exit 1; }
   echo "ok: VPN group allowed"
   # Pin the address so the blocked checks drop the HTTPS request itself, not a DNS lookup.
-  ip=$(getent ahostsv4 ifconfig.co | awk "{print \$1; exit}")
+  ip=; n=0
+  while [ -z "$ip" ] && [ $n -lt 3 ]; do
+    ip=$(getent ahostsv4 ifconfig.co | awk "{print \$1; exit}")
+    n=$((n + 1))
+    [ -n "$ip" ] || sleep 1
+  done
   [ -n "$ip" ] || { echo "FAIL: cannot resolve ifconfig.co"; exit 1; }
   pinned="curl -s -m 8 -o /dev/null --resolve ifconfig.co:443:$ip $url"
   # A timeout alone could be a slow site, so also require that packets were dropped.

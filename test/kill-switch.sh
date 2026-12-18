@@ -27,8 +27,14 @@ docker run --rm --cap-add=NET_ADMIN --device=/dev/net/tun "$image" sh -c '
   get="curl -s -m 8 -o /dev/null $url"
   dropped() { nft list chain inet killswitch output | awk "/counter packets/ {print \$3}"; }
   [ "$(id -g)" = 900 ] || { echo "FAIL: command not in the VPN group"; exit 1; }
-  # rc 28 is a timeout (dropped packets); anything else is likely DNS or the site.
-  $get --retry 2 || { echo "FAIL: VPN group could not reach $url (curl rc $?)"; exit 1; }
+  # A failure is the kill switch only if the drop counter moved: a timeout (rc 28)
+  # can also be a slow or unreachable site.
+  before=$(dropped)
+  $get --retry 2 || {
+    rc=$?
+    if [ "$(dropped)" != "$before" ]; then echo "FAIL: VPN group packets were dropped (curl rc $rc)"
+    else echo "FAIL: $url unreachable, kill switch not involved (curl rc $rc)"; fi
+    exit 1; }
   echo "ok: VPN group allowed"
   # A timeout alone could be a slow site, so also require that packets were dropped.
   before=$(dropped)

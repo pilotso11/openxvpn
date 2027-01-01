@@ -7,7 +7,7 @@ OpenXVPN is a Docker-based VPN application built with Go. It integrates with Exp
 ## Working Effectively
 
 ### Bootstrap and Build the Repository
-- Install Go 1.24+ and verify: `go version`
+- Install Go 1.25+ and verify: `go version`
 - Download dependencies: `go mod download && go mod verify`
 - **Build Go binary**: `make build` -- **NEVER CANCEL**: Takes ~20 seconds first time, <1 second subsequent builds. Set timeout to 60+ minutes.
 - **Alternative build**: `go build -o out/openxvpn .` -- Same timing as make build
@@ -84,7 +84,7 @@ OpenXVPN is a Docker-based VPN application built with Go. It integrates with Exp
 - `config.yaml`: Default configuration with comprehensive options
 - `Dockerfile`: Multi-stage build for Go implementation
 - `Makefile`: Build automation with comprehensive targets
-- `go.mod`: Go 1.24 with minimal dependencies (viper, testify)
+- `go.mod`: Go 1.25 with minimal dependencies (viper, testify)
 
 ### Build Artifacts (Do NOT commit)
 - `out/`: Go binary output directory
@@ -119,7 +119,7 @@ OpenXVPN is a Docker-based VPN application built with Go. It integrates with Exp
 - **Coverage reporting**: Automatic README.md badge updates on main branch
 
 ### Required Environment Setup for CI
-- Go 1.24+
+- Go 1.25+
 - Docker with buildx support  
 - golangci-lint (for linting)
 - git configured for coverage badge commits
